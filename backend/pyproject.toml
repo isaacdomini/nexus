@@ -1,0 +1,9 @@
+[project]
+name = "nexus"
+version = "0.1.0"
+description = "Multi-agent coordination hub, shared vector memory, and MCP server"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
