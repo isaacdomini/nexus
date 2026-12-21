@@ -1,0 +1,34 @@
+services:
+  nexus-db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nexus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-nexus}
+    volumes:
+      - ./data/pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexus} -d ${POSTGRES_DB:-nexus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nexus:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      nexus-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD}@nexus-db:5432/${POSTGRES_DB:-nexus}
+      NEXUS_ADMIN_PASSWORD: ${NEXUS_ADMIN_PASSWORD:?NEXUS_ADMIN_PASSWORD is required}
+      NEXUS_SESSION_SECRET: ${NEXUS_SESSION_SECRET:?NEXUS_SESSION_SECRET is required}
+      NEXUS_PUBLIC_URL: ${NEXUS_PUBLIC_URL:-http://localhost:8140}
+      FASTEMBED_CACHE_PATH: /data/models
+    volumes:
+      - ./data/models:/data/models
+    ports:
+      - "${NEXUS_PORT:-8140}:8000"
