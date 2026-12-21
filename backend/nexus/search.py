@@ -77,7 +77,7 @@ async def _hybrid_search_postgres(
                         plainto_tsquery('english', :q)
                     ) AS kw_rank
                 FROM memories
-                WHERE (:ns IS NULL OR namespace = :ns)
+                WHERE (CAST(:ns AS text) IS NULL OR namespace = CAST(:ns AS text))
             ),
             ranked AS (
                 SELECT
@@ -142,7 +142,7 @@ async def _hybrid_search_postgres(
                     ) AS kw_rank
                 FROM messages m
                 JOIN channels c ON c.id = m.channel_id
-                WHERE (:ch IS NULL OR c.slug = :ch)
+                WHERE (CAST(:ch AS text) IS NULL OR c.slug = CAST(:ch AS text))
             ),
             ranked AS (
                 SELECT
