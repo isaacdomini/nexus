@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -82,17 +82,18 @@ async def create_channel(
     return out
 
 
-@router.delete("/api/channels/{slug}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/api/channels/{slug}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
 async def delete_channel(
     slug: str,
     _: Principal = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
-) -> None:
+) -> Response:
     ch = (await db.execute(select(Channel).where(Channel.slug == slug))).scalar_one_or_none()
     if ch is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Channel not found")
     await db.delete(ch)
     await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/api/channels/{slug}/messages", response_model=list[MessageOut])

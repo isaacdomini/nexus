@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -120,17 +120,18 @@ async def update_agent(
     return _agent_out(agent)
 
 
-@router.delete("/api/agents/{agent_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/api/agents/{agent_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
 async def delete_agent(
     agent_id: str,
     _: Principal = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
-) -> None:
+) -> Response:
     agent = (await db.execute(select(Agent).where(Agent.id == agent_id))).scalar_one_or_none()
     if agent is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
     await db.delete(agent)
     await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/api/agents/heartbeat", response_model=AgentOut)
@@ -196,17 +197,18 @@ async def create_agent_token(
     )
 
 
-@router.delete("/api/tokens/{token_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/api/tokens/{token_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
 async def revoke_token(
     token_id: str,
     _: Principal = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
-) -> None:
+) -> Response:
     tok = (await db.execute(select(AgentToken).where(AgentToken.id == token_id))).scalar_one_or_none()
     if tok is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Token not found")
     tok.revoked_at = utcnow()
     await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/api/settings", response_model=AppSettingsOut)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -128,17 +128,18 @@ async def update_memory(
     return out
 
 
-@router.delete("/api/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/api/memories/{memory_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
 async def delete_memory(
     memory_id: str,
     _: Principal = Depends(require_scope("memory")),
     db: AsyncSession = Depends(get_db),
-) -> None:
+) -> Response:
     mem = (await db.execute(select(Memory).where(Memory.id == memory_id))).scalar_one_or_none()
     if mem is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found")
     await db.delete(mem)
     await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/api/memories/search", response_model=SearchResponse)
